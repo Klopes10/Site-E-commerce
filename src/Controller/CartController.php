@@ -28,10 +28,6 @@ final class CartController extends AbstractController
         $product = $productRepository->findOneById($id);
         $cart->add($product);
 
-        $this->addFlash(
-            'success', 'Produit ajouté à votre panier'
-        );
-
         return $this->redirect($request->headers->get('referer'));
 
     }
@@ -41,10 +37,6 @@ final class CartController extends AbstractController
     {
         
         $cart->decrease($id);
-
-        $this->addFlash(
-            'success', 'Produit supprimé de votre panier'
-        );
 
         return $this->redirectToRoute('app_cart');
 
