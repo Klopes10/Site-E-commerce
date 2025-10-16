@@ -12,6 +12,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\DateField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\NumberField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
 final class OrderCrudController extends AbstractCrudController
 {
@@ -30,18 +32,26 @@ final class OrderCrudController extends AbstractCrudController
 
     public function configureActions(Actions $actions): Actions
     {
-        return $actions
-            // Affiche le bouton "Détail" sur chaque ligne de l'index
-            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+        // Action PAR LIGNE vers TA route custom
+        $orderShow = Action::new('order_show', 'Afficher')
+            ->linkToRoute('admin_order_show', fn ($entity) => ['id' => $entity->getId()]);
 
-            // Lecture seule : on retire NEW/EDIT/DELETE de l'INDEX
+        return $actions
+            ->add(Crud::PAGE_INDEX, $orderShow)
+            // lecture seule sur l'index
             ->remove(Crud::PAGE_INDEX, Action::NEW)
             ->remove(Crud::PAGE_INDEX, Action::EDIT)
-            ->remove(Crud::PAGE_INDEX, Action::DELETE)
+            ->remove(Crud::PAGE_INDEX, Action::DELETE);
+            // ⚠️ ne pas retirer 'show' ici : cette action n'existe pas par défaut sur index
+    }
 
-            // Sur la page DETAIL, NEW n'existe pas par défaut, on retire juste EDIT/DELETE
-            ->remove(Crud::PAGE_DETAIL, Action::EDIT)
-            ->remove(Crud::PAGE_DETAIL, Action::DELETE);
+    // Route DÉDIÉE pour la vue personnalisée
+    #[Route('/admin/order/{id}/show', name: 'admin_order_show')]
+    public function showOrder(Order $order): Response
+    {
+        return $this->render('admin/order.html.twig', [
+            'order' => $order,
+        ]);
     }
 
     public function configureFields(string $pageName): iterable
@@ -49,9 +59,7 @@ final class OrderCrudController extends AbstractCrudController
         return [
             IdField::new('id'),
             DateField::new('createdAt')->setLabel('Date'),
-            NumberField::new('state')
-                ->setLabel('Statut')
-                ->setTemplatePath('admin/state.html.twig'),
+            NumberField::new('state')->setLabel('Statut')->setTemplatePath('admin/state.html.twig'),
             AssociationField::new('user')->setLabel('Utilisateur'),
             TextField::new('carrierName')->setLabel('Transporteur'),
             NumberField::new('totalWT')->setLabel('Total TTC'),
